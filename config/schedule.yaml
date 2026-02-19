@@ -1,0 +1,10 @@
+jobs:
+  - name: screener_premarket
+    cron: "45 6 * * 1-5"
+    script: "python scripts/run_agent.py screener"
+  - name: orchestrator_premarket
+    cron: "0 7 * * 1-5"
+    script: "python scripts/run_agent.py orchestrator"
+  - name: orchestrator_eod
+    cron: "30 16 * * 1-5"
+    script: "python scripts/run_agent.py orchestrator --task endofday_review"

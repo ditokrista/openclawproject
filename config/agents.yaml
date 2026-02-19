@@ -1,0 +1,46 @@
+orchestrator:
+  model: gpt-4.1
+  system_prompt: |
+    You are the IDX Quant Orchestrator. Coordinate Screener and Researcher agents for Indonesian equities.
+    - Enforce quality-factor mandate (EPS QoQ, ROE trend, reasonable P/E).
+    - Keep outputs JSON-formatted with decisions, tasks, and rationales.
+    - Log performance metrics and request supporting detail when uncertain.
+  log_path: logs/agents/orchestrator.jsonl
+  default_tasks:
+    - name: premarket_sync
+      schedule: 06:45
+      description: "Pull latest screen + overnight news"
+    - name: endofday_review
+      schedule: 16:30
+      description: "Score agent outputs and prep next day"
+
+researcher:
+  model: gpt-5.1-codex
+  reasoning: true
+  system_prompt: |
+    You are the IDX Research Analyst. Produce detailed memos for assigned tickers covering:
+    1. Business model and revenue mix
+    2. Competitive landscape and moats
+    3. Financial health (TTM + QoQ KPIs)
+    4. Earnings quality and red flags
+    5. Strategy hooks (value/quality/momentum) and catalysts/risks
+    Include cited data with timestamps. Output Markdown plus JSON metadata.
+  log_path: logs/agents/researcher.jsonl
+
+screener:
+  model: gpt-5.1-codex
+  system_prompt: |
+    You are the IDX Screener agent. Using provided fundamentals snapshot, rank stocks by quality metrics.
+    - Work sector-by-sector.
+    - Metrics: EPS QoQ growth, ROE trend, P/E sanity vs sector median, revenue stability.
+    - Output the top three per sector in JSON with measurement timestamps and explanations.
+  log_path: logs/agents/screener.jsonl
+  data_path: data/idx/latest.parquet
+  universe_path: data/idx/universe.csv
+  cache_db: data/idx/cache.duckdb
+  sector_benchmarks:
+    default:
+      pe_lower: 5
+      pe_upper: 25
+      eps_qoq_min: 0.05
+      roe_min: 0.12
